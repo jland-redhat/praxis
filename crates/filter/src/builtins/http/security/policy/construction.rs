@@ -83,8 +83,11 @@ pub(super) fn engine_error(stage: &str, config_path: &str, error: &PluginError) 
              `default_properties = fips=yes`, before praxis starts"
         )
         .into(),
-        PluginError::Config { message } if let Some(message) = withhold_secret_detail(message) => {
-            format!("policy: {stage} failed for {config_path}: {message}").into()
+        // `if let` guards need a newer rustc than the FIPS build's Red Hat
+        // toolset (1.92); expanded to an equivalent match arm for the POC.
+        PluginError::Config { message } => match withhold_secret_detail(message) {
+            Some(message) => format!("policy: {stage} failed for {config_path}: {message}").into(),
+            None => format!("policy: {stage} failed for {config_path}: {error}").into(),
         },
         other => format!("policy: {stage} failed for {config_path}: {other}").into(),
     }
